@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#F3EEE2">
+  <title>Notes-to-Exam — {{ title }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/instrument-serif-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}?v={{ version }}">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+    // First-time visitors always get Light Mode (the OS dark preference is ignored).
+    (function () {
+      try {
+        var t = localStorage.getItem('nte.theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}?v={{ version }}"></script>
+</head>
+<body>
+  <div class="page-container">
+    <header class="studio-header">
+      <a class="brand" href="/" aria-label="Notes-to-Exam home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20.5" stroke="currentColor" stroke-width="1.6"/><path d="M14 29V15l16 14V15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-word">Notes<span class="brand-arrow" aria-hidden="true">→</span><em>Exam</em></span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="/">Back to home</a>
+        <a class="btn btn-ink btn-sm" href="/auth?mode=login">Sign in</a>
+        <button class="icon-btn icon-btn-sm theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false">
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.3A8.7 8.7 0 0 1 9.7 3.4a8.7 8.7 0 1 0 10.9 10.9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="auth-shell is-single">
+        <section class="auth-form" aria-labelledby="confirmHeading">
+          <div class="auth-alert" id="authMessage" role="alert" aria-live="assertive"></div>
+
+          <div class="confirm-panel is-active" id="confirmBusy">
+            <p class="kicker">Email confirmation</p>
+            <h2 id="confirmHeading">Confirming your <em>email…</em></h2>
+            <p class="auth-lead">Please wait a moment while we verify the link from your email. Do not close this tab.</p>
+            <div class="confirm-loader" aria-hidden="true"></div>
+          </div>
+
+          <div class="confirm-panel" id="confirmDone">
+            <p class="kicker">Email confirmed</p>
+            <h2>You're all <em>set.</em></h2>
+            <p class="auth-lead">Your email address is confirmed. Taking you to the sign-in page now so you can open your studio.</p>
+            <a class="btn btn-cobalt btn-block" id="confirmLoginLink" href="/auth?mode=login&confirmed=1">Continue to sign in</a>
+          </div>
+
+          <div class="confirm-panel" id="confirmError">
+            <p class="kicker">Link problem</p>
+            <h2>We couldn't confirm <em>that link.</em></h2>
+            <p class="auth-lead" id="confirmErrorText">That confirmation link did not work. Open the newest link from your email, or send yourself a new one.</p>
+            <a class="btn btn-cobalt btn-block" href="/auth?mode=login">Go to sign in</a>
+            <p class="form-footer"><a href="/auth?mode=login&resend=1" id="confirmResendLink">Send me a new confirmation email</a></p>
+          </div>
+
+          <noscript>
+            <p class="auth-lead">JavaScript is needed to finish confirming your email. Turn it on for this page and reload, or open the confirmation link from your email again.</p>
+          </noscript>
+        </section>
+      </div>
+    </main>
+
+    <footer class="studio-footer">
+      <p>Notes-to-Exam · your private study studio</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+      var msgEl = document.getElementById('authMessage');
+      var busyPanel = document.getElementById('confirmBusy');
+      var donePanel = document.getElementById('confirmDone');
+      var errorPanel = document.getElementById('confirmError');
+      var errorTextEl = document.getElementById('confirmErrorText');
+      var runSeq = 0;
+
+      function showMessage(text, kind) {
+        if (!msgEl) return;
+        msgEl.textContent = text || '';
+        msgEl.className = 'auth-alert' + (text ? ' is-visible is-' + (kind || 'info') : '');
+      }
+      function showPanel(which) {
+        [busyPanel, donePanel, errorPanel].forEach(function (el) {
+          if (!el) return;
+          el.className = 'confirm-panel' + (el === which ? ' is-active' : '');
+        });
+      }
+      function fail(text) {
+        showMessage('');
+        showPanel(errorPanel);
+        if (errorTextEl) errorTextEl.textContent = text;
+        showMessage(text, 'error');
+      }
+
+      // Runs on page load and whenever the URL fragment changes (for example when a
+      // second confirmation link is opened while this page is already showing).
+      function run() {
+        var seq = ++runSeq;
+        var rawHash = (window.location.hash || '').replace(/^#/, '');
+        var hash = new URLSearchParams(rawHash);
+        var query = new URLSearchParams(window.location.search);
+        var accessToken = hash.get('access_token') || '';
+        var hashType = hash.get('type') || '';
+        var tokenHash = query.get('token_hash') || '';
+        var queryType = query.get('type') || '';
+        var errorCode = hash.get('error_code') || query.get('error_code') || '';
+        var errorDesc = hash.get('error_description') || query.get('error_description') || hash.get('error') || query.get('error') || '';
+
+        // Password-recovery links use the same callback URL; the sign-in page already
+        // knows how to show the "choose a new password" form for a recovery token.
+        if (accessToken && hashType === 'recovery') {
+          window.location.replace('/auth#' + rawHash);
+          return;
+        }
+
+        // Never leave one-time tokens sitting in the address bar or browser history.
+        if ((accessToken || tokenHash) && window.history && window.history.replaceState) {
+          try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        }
+
+        if (errorDesc || errorCode) {
+          if (/expired|invalid/i.test(errorDesc || '')) {
+            fail('This confirmation link has expired or has already been used. Sign in if you already confirmed your email, or send yourself a new confirmation email.');
+          } else {
+            fail('We could not confirm this link. Please try signing in, or send yourself a new confirmation email.');
+          }
+          return;
+        }
+        if (!accessToken && !tokenHash) {
+          fail('This page needs the full link from your confirmation email. Open the newest link from your inbox, or send yourself a new confirmation email.');
+          return;
+        }
+        if (!csrfToken) {
+          fail('Your session expired before we could confirm the link. Open the link from your email again, or send yourself a new confirmation email.');
+          return;
+        }
+
+        showMessage('');
+        showPanel(busyPanel);
+        var body = accessToken
+          ? { access_token: accessToken }
+          : { token_hash: tokenHash, type: queryType || 'signup' };
+
+        fetch('/api/auth/confirm', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': csrfToken },
+          body: JSON.stringify(body)
+        }).then(function (resp) {
+          return resp.json().catch(function () { return null; }).then(function (data) {
+            return { ok: resp.ok, status: resp.status, data: data };
+          });
+        }).then(function (result) {
+          if (seq !== runSeq) return;
+          if (!result.ok || !result.data || !result.data.ok) {
+            fail((result.data && (result.data.error || result.data.message)) || 'We could not confirm your email right now. Please try again.');
+            return;
+          }
+          showMessage('');
+          showPanel(donePanel);
+          var target = result.data.redirect || '/auth?mode=login&confirmed=1';
+          window.setTimeout(function () { window.location.assign(target); }, 1200);
+        }).catch(function () {
+          if (seq !== runSeq) return;
+          fail('Could not reach the server. Check your internet connection and reload this page to try again.');
+        });
+      }
+
+      window.addEventListener('hashchange', run);
+      run();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# Secrets and credentials - NEVER commit real environment files or keys.
+# (.env.example only contains placeholders and is safe to commit.)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+.env.backup
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+credentials*.json
+service-account*.json
+service_account*.json
+secrets/
+secrets.*
+render-secrets*
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+
+# ---------------------------------------------------------------------------
+# Runtime state, uploaded sources, rendered pages, indexes and saved quizzes.
+# These are private per-student data and must never be pushed to GitHub.
+# ---------------------------------------------------------------------------
+data/
+build/
+*.sqlite
+*.sqlite3
+*.db
+
+# ---------------------------------------------------------------------------
+# Local editor / OS files
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------------------
+# End-to-end walkthrough artefacts (screenshots can show private data)
+# ---------------------------------------------------------------------------
+e2e_report.json
+e2e_shots/
+playwright-report/
+test-results/

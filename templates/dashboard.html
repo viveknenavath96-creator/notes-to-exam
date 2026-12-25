@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#F3EEE2">
+  <title>Dashboard — Notes-to-Exam</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/instrument-serif-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}?v={{ version }}">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+    // First-time visitors always get Light Mode (the OS dark preference is ignored).
+    (function () {
+      try {
+        var t = localStorage.getItem('nte.theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}?v={{ version }}"></script>
+</head>
+<body>
+  <div class="page-container">
+    <header class="studio-header">
+      <a class="brand" href="/" aria-label="Notes-to-Exam home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20.5" stroke="currentColor" stroke-width="1.6"/><path d="M14 29V15l16 14V15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-word">Notes<span class="brand-arrow" aria-hidden="true">→</span><em>Exam</em></span>
+      </a>
+      <nav class="studio-nav" aria-label="Account">
+        <a href="/dashboard" class="is-current" aria-current="page">Dashboard</a>
+        <a href="/">Studio</a>
+        {% if user.is_admin %}<a href="/admin">Admin</a>{% endif %}
+      </nav>
+      <div class="header-actions">
+        <span class="user-pill" title="{{ user.email }}">
+          <span class="user-avatar" aria-hidden="true">{{ (user.full_name or user.email or 'S')[:1] | upper }}</span>
+          <span>{{ user.full_name or user.email }}</span>
+        </span>
+        <button class="icon-btn icon-btn-sm theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false">
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.3A8.7 8.7 0 0 1 9.7 3.4a8.7 8.7 0 1 0 10.9 10.9Z"/></svg>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Log out</button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      {% if data_error %}
+      <div class="auth-alert is-visible is-error" role="alert">{{ data_error }}</div>
+      {% endif %}
+
+      <section class="dash-hero">
+        <div>
+          <p class="kicker"><span class="kicker-line" aria-hidden="true"></span> Your private study desk</p>
+          <h1 class="dash-title">Welcome back, <em>{{ (user.full_name or user.email or 'Student').split(' ')[0] }}</em></h1>
+          <p class="dash-sub">Signed in as {{ user.email }}. Everything below belongs to your account only — other students cannot see your documents, quizzes or results.</p>
+        </div>
+        <div class="dash-cta">
+          <a class="btn btn-cobalt" href="/">
+            Open the studio
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-ico" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-paper" href="/?tab=library">Add notes or a PDF</a>
+        </div>
+      </section>
+
+      <section class="stat-grid" aria-label="Your progress summary">
+        <article class="stat-card">
+          <div class="stat-label">Documents</div>
+          <div class="stat-value">{{ progress.documents }}</div>
+          <div class="stat-note">Your uploaded PDFs and notes</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Quizzes</div>
+          <div class="stat-value">{{ progress.quizzes }}</div>
+          <div class="stat-note">Generated from your sources</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Attempts</div>
+          <div class="stat-value">{{ progress.attempts }}</div>
+          <div class="stat-note">Graded exam runs</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Average score</div>
+          <div class="stat-value">{{ progress.average_percent }}%</div>
+          <div class="stat-note">Best so far: {{ progress.best_percent }}%</div>
+        </article>
+      </section>
+
+      <div class="dashboard-grid">
+        <!-- My notes -->
+        <section class="widget notes-widget" id="notesWidget" aria-labelledby="docsTitle">
+          <div class="widget-head">
+            <div>
+              <p class="kicker">Library</p>
+              <h2 id="docsTitle">My uploaded notes</h2>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="/?tab=library">Add source</a>
+          </div>
+          {% if documents %}
+          <div class="dash-table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th scope="col">Document</th>
+                  <th scope="col">Uploaded</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for doc in documents %}
+                <tr>
+                  <td>
+                    <span class="kind-badge {% if doc.doc_kind == 'pdf' %}is-pdf{% endif %}">{{ 'PDF' if doc.doc_kind == 'pdf' else 'Notes' }}</span>
+                    <strong>{{ doc.doc_title or 'Untitled source' }}</strong>
+                  </td>
+                  <td class="mono">{{ (doc.uploaded_at or '')[:10] }}</td>
+                  <td>
+                    <div class="cell-actions">
+                      <a href="{{ url_for('document_file', doc_id=doc.doc_id) }}?download=1">Download</a>
+                      <a href="/?tab=library">Study</a>
+                      <button type="button" class="is-danger js-delete-doc" data-doc-id="{{ doc.doc_id }}" data-doc-title="{{ doc.doc_title or 'this document' }}">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-card">
+            <strong>No notes yet</strong>
+            Add a PDF or paste your notes in the studio, and they will appear here and nowhere else. <a href="/?tab=library">Upload your first source</a>.
+          </div>
+          {% endif %}
+        </section>
+
+        <!-- My quizzes -->
+        <section class="widget quiz-widget" id="quizWidget" aria-labelledby="quizzesTitle">
+          <div class="widget-head">
+            <div>
+              <p class="kicker">Practice</p>
+              <h2 id="quizzesTitle">My generated quizzes</h2>
+            </div>
+          </div>
+          {% if quizzes %}
+          <div class="dash-table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th scope="col">Quiz</th>
+                  <th scope="col">Mode</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for quiz in quizzes %}
+                <tr>
+                  <td><strong>{{ quiz.quiz_title or 'Untitled quiz' }}</strong></td>
+                  <td><span class="mode-badge">{{ quiz.quiz_mode or 'mock' }}</span></td>
+                  <td>
+                    {% if quiz.score_percentage is not none %}
+                    <strong>{{ quiz.score_percentage }}%</strong>{% if quiz.grade_letter %} · {{ quiz.grade_letter }}{% endif %}
+                    {% else %}
+                    <span class="mono">Not attempted</span>
+                    {% endif %}
+                  </td>
+                  <td class="mono">{{ (quiz.created_at or '')[:10] }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-card">
+            <strong>No quizzes yet</strong>
+            Generate your first quiz from your own notes in the Practice tab. <a href="/?tab=practice">Start practising</a>.
+          </div>
+          {% endif %}
+        </section>
+
+        <!-- My progress -->
+        <section class="widget progress-widget" id="progressWidget" aria-labelledby="progressTitle">
+          <div class="widget-head">
+            <div>
+              <p class="kicker">Progress</p>
+              <h2 id="progressTitle">My learning progress</h2>
+            </div>
+            {% if progress.attempts %}
+            <span class="chip"><span class="pulse-dot" aria-hidden="true"></span> {{ progress.attempts }} graded {{ 'attempt' if progress.attempts == 1 else 'attempts' }}</span>
+            {% endif %}
+          </div>
+          {% if progress.attempts %}
+          <p class="widget-lead">Average mastery across your graded attempts. Aim to push this bar towards 100% one weak topic at a time.</p>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.average_percent }}" aria-label="Average score">
+            <div class="progress-fill" style="width: {{ progress.average_percent }}%"></div>
+          </div>
+          <p class="progress-note">Average {{ progress.average_percent }}% · Best {{ progress.best_percent }}%</p>
+
+          {% if progress.weak_topics %}
+          <p class="kicker" style="margin-top:20px">Topics to revisit</p>
+          <div class="topic-list">
+            {% for topic in progress.weak_topics %}
+            <span class="topic-chip">{{ topic }}</span>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="progress-note" style="margin-top:14px">No weak topics recorded yet — keep it up.</p>
+          {% endif %}
+
+          <p class="kicker" style="margin-top:22px">Recent attempts</p>
+          <div class="dash-table-wrap" style="margin-top:8px">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Grade</th>
+                  <th scope="col">Weak topics</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for res in results %}
+                <tr>
+                  <td class="mono">{{ (res.created_at or '')[:10] }}</td>
+                  <td><strong>{{ res.percent }}%</strong></td>
+                  <td>{{ res.grade or '—' }}</td>
+                  <td>
+                    {% if res.weak_topics %}
+                      {% for topic in res.weak_topics %}<span class="topic-chip" style="margin:2px 4px 2px 0">{{ topic }}</span>{% endfor %}
+                    {% else %}
+                      <span class="mono">None</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-card">
+            <strong>Nothing graded yet</strong>
+            Take a mock exam or practice set in the studio to start tracking your progress. <a href="/?tab=practice">Build a quiz</a>.
+          </div>
+          {% endif %}
+        </section>
+      </div>
+    </main>
+
+    <footer class="studio-footer">
+      <p>Notes-to-Exam · your private study studio</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+      var logoutBtn = document.getElementById('logoutBtn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', async function () {
+          logoutBtn.disabled = true;
+          try {
+            await fetch('/api/auth/logout', {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'X-CSRF-Token': csrfToken, 'Accept': 'application/json' }
+            });
+          } catch (e) { /* clear the cookie locally anyway */ }
+          window.location.assign('/');
+        });
+      }
+
+      document.querySelectorAll('.js-delete-doc').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          var docId = btn.getAttribute('data-doc-id');
+          var title = btn.getAttribute('data-doc-title') || 'this document';
+          if (!window.confirm('Delete "' + title + '" from your library? This cannot be undone.')) return;
+          btn.disabled = true;
+          try {
+            var resp = await fetch('/api/documents/' + encodeURIComponent(docId), {
+              method: 'DELETE', credentials: 'same-origin',
+              headers: { 'X-CSRF-Token': csrfToken, 'Accept': 'application/json' }
+            });
+            var data = null;
+            try { data = await resp.json(); } catch (e) {}
+            if (!resp.ok) {
+              window.alert((data && (data.error || data.message)) || 'Could not delete that document.');
+              btn.disabled = false;
+              return;
+            }
+            window.location.reload();
+          } catch (e) {
+            window.alert('Could not reach the server. Please try again.');
+            btn.disabled = false;
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

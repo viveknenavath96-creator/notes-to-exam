@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#F3EEE2">
+  <title>Admin — Notes-to-Exam</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/instrument-serif-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}?v={{ version }}">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+    // First-time visitors always get Light Mode (the OS dark preference is ignored).
+    (function () {
+      try {
+        var t = localStorage.getItem('nte.theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}?v={{ version }}"></script>
+</head>
+<body>
+  <div class="page-container">
+    <header class="studio-header">
+      <a class="brand" href="/" aria-label="Notes-to-Exam home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20.5" stroke="currentColor" stroke-width="1.6"/><path d="M14 29V15l16 14V15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-word">Notes<span class="brand-arrow" aria-hidden="true">→</span><em>Exam</em></span>
+      </a>
+      <nav class="studio-nav" aria-label="Account">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/">Studio</a>
+        <a href="/admin" class="is-current" aria-current="page">Admin</a>
+      </nav>
+      <div class="header-actions">
+        <span class="user-pill" title="{{ current_user.email }}">
+          <span class="user-avatar" aria-hidden="true">{{ (current_user.full_name or current_user.email or 'A')[:1] | upper }}</span>
+          <span>{{ current_user.full_name or current_user.email }}</span>
+        </span>
+        <button class="icon-btn icon-btn-sm theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false">
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.3A8.7 8.7 0 0 1 9.7 3.4a8.7 8.7 0 1 0 10.9 10.9Z"/></svg>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Log out</button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <section class="dash-hero">
+        <div>
+          <p class="kicker"><span class="kicker-line" aria-hidden="true"></span> Administrator only</p>
+          <h1 class="dash-title">Admin <em>overview</em></h1>
+          <p class="dash-sub">Read-only picture of every student account, their private libraries and their graded attempts. Only profiles with <strong>is_admin = true</strong> can open this page.</p>
+        </div>
+        <div class="dash-cta">
+          <a class="btn btn-paper" href="/dashboard">My dashboard</a>
+          <a class="btn btn-cobalt" href="/">Open studio</a>
+        </div>
+      </section>
+
+      <section class="stat-grid" aria-label="Totals">
+        <article class="stat-card">
+          <div class="stat-label">Students</div>
+          <div class="stat-value">{{ admin.totals.students }}</div>
+          <div class="stat-note">Registered profiles</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Documents</div>
+          <div class="stat-value">{{ admin.totals.documents }}</div>
+          <div class="stat-note">Across all students</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Quizzes</div>
+          <div class="stat-value">{{ admin.totals.quizzes }}</div>
+          <div class="stat-note">Generated on the platform</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Attempts</div>
+          <div class="stat-value">{{ admin.totals.attempts }}</div>
+          <div class="stat-note">Graded exam results</div>
+        </article>
+      </section>
+
+      <section class="widget" aria-labelledby="studentsTitle">
+        <div class="widget-head">
+          <div>
+            <p class="kicker">People</p>
+            <h2 id="studentsTitle">Students</h2>
+          </div>
+        </div>
+        {% if admin.students %}
+        <div class="dash-table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Email</th>
+                <th scope="col">Role</th>
+                <th scope="col">Documents</th>
+                <th scope="col">Quizzes</th>
+                <th scope="col">Attempts</th>
+                <th scope="col">Average</th>
+                <th scope="col">Joined</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in admin.students %}
+              <tr>
+                <td><strong>{{ s.full_name or 'Unnamed student' }}</strong>{% if s.phone %}<br><span class="mono">{{ s.phone }}</span>{% endif %}</td>
+                <td>{{ s.email }}</td>
+                <td>
+                  {% if s.is_admin %}
+                  <span class="role-badge">Admin</span>
+                  {% else %}
+                  <span class="role-badge is-student">Student</span>
+                  {% endif %}
+                </td>
+                <td>{{ s.document_count }}</td>
+                <td>{{ s.quiz_count }}</td>
+                <td>{{ s.attempt_count }}</td>
+                <td>{% if s.average_percent is not none %}{{ s.average_percent }}%{% else %}<span class="mono">—</span>{% endif %}</td>
+                <td class="mono">{{ (s.created_at or '')[:10] }}</td>
+                <td>
+                  <div class="cell-actions">
+                    {% if s.id != current_user.id %}
+                    <button type="button" class="is-danger js-delete-student" data-student-id="{{ s.id }}" data-student-name="{{ s.full_name or s.email }}">Delete</button>
+                    {% else %}
+                    <span class="mono">You</span>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-card">
+          <strong>No students yet</strong>
+          Profiles appear here as soon as someone registers through the auth page.
+        </div>
+        {% endif %}
+      </section>
+
+      <div class="admin-grid">
+        <section class="widget" aria-labelledby="recentDocsTitle">
+          <div class="widget-head">
+            <div>
+              <p class="kicker">Activity</p>
+              <h2 id="recentDocsTitle">Recent documents</h2>
+            </div>
+          </div>
+          {% if admin.recent_documents %}
+          <div class="dash-table-wrap">
+            <table class="dash-table">
+              <thead><tr><th scope="col">Document</th><th scope="col">Owner</th></tr></thead>
+              <tbody>
+                {% for d in admin.recent_documents %}
+                <tr>
+                  <td><span class="kind-badge {% if d.doc_kind == 'pdf' %}is-pdf{% endif %}">{{ 'PDF' if d.doc_kind == 'pdf' else 'Notes' }}</span> {{ d.doc_title or 'Untitled' }}</td>
+                  <td>{{ student_names.get(d.user_id, 'Removed student') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-card"><strong>No documents yet</strong>Uploads will show up here.</div>
+          {% endif %}
+        </section>
+
+        <section class="widget" aria-labelledby="recentQuizzesTitle">
+          <div class="widget-head">
+            <div>
+              <p class="kicker">Activity</p>
+              <h2 id="recentQuizzesTitle">Recent quizzes</h2>
+            </div>
+          </div>
+          {% if admin.recent_quizzes %}
+          <div class="dash-table-wrap">
+            <table class="dash-table">
+              <thead><tr><th scope="col">Quiz</th><th scope="col">Owner</th></tr></thead>
+              <tbody>
+                {% for q in admin.recent_quizzes %}
+                <tr>
+                  <td><strong>{{ q.quiz_title or 'Untitled quiz' }}</strong><br><span class="mode-badge">{{ q.quiz_mode or 'mock' }}</span></td>
+                  <td>{{ student_names.get(q.user_id, 'Removed student') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-card"><strong>No quizzes yet</strong>Generated quizzes will show up here.</div>
+          {% endif %}
+        </section>
+
+        <section class="widget" aria-labelledby="recentResultsTitle">
+          <div class="widget-head">
+            <div>
+              <p class="kicker">Activity</p>
+              <h2 id="recentResultsTitle">Recent attempts</h2>
+            </div>
+          </div>
+          {% if admin.recent_results %}
+          <div class="dash-table-wrap">
+            <table class="dash-table">
+              <thead><tr><th scope="col">Student</th><th scope="col">Score</th></tr></thead>
+              <tbody>
+                {% for r in admin.recent_results %}
+                <tr>
+                  <td>{{ student_names.get(r.user_id, 'Removed student') }}</td>
+                  <td><strong>{{ r.percent }}%</strong>{% if r.grade %} · {{ r.grade }}{% endif %}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-card"><strong>No attempts yet</strong>Graded exam results will show up here.</div>
+          {% endif %}
+        </section>
+      </div>
+    </main>
+
+    <footer class="studio-footer">
+      <p>Notes-to-Exam · admin</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+      var logoutBtn = document.getElementById('logoutBtn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', async function () {
+          logoutBtn.disabled = true;
+          try {
+            await fetch('/api/auth/logout', {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'X-CSRF-Token': csrfToken, 'Accept': 'application/json' }
+            });
+          } catch (e) {}
+          window.location.assign('/');
+        });
+      }
+
+      document.querySelectorAll('.js-delete-student').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          var id = btn.getAttribute('data-student-id');
+          var name = btn.getAttribute('data-student-name') || 'this student';
+          if (!window.confirm('Delete the account for "' + name + '"? This removes their sign-in, profile, library records and mirrored files.')) return;
+          btn.disabled = true;
+          try {
+            var resp = await fetch('/api/admin/students/' + encodeURIComponent(id), {
+              method: 'DELETE', credentials: 'same-origin',
+              headers: { 'X-CSRF-Token': csrfToken, 'Accept': 'application/json' }
+            });
+            var data = null;
+            try { data = await resp.json(); } catch (e) {}
+            if (!resp.ok) {
+              window.alert((data && (data.error || data.message)) || 'Could not delete that student.');
+              btn.disabled = false;
+              return;
+            }
+            window.location.reload();
+          } catch (e) {
+            window.alert('Could not reach the server. Please try again.');
+            btn.disabled = false;
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

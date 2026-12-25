@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#F3EEE2">
+  <title>Notes-to-Exam — {{ title }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/instrument-serif-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}?v={{ version }}">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+    // First-time visitors always get Light Mode (the OS dark preference is ignored).
+    (function () {
+      try {
+        var t = localStorage.getItem('nte.theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}?v={{ version }}"></script>
+</head>
+<body>
+  {% set next_qs = ('&next=' ~ (next_url | urlencode)) if next_url else '' %}
+  <div class="page-container">
+    <header class="studio-header">
+      <a class="brand" href="/" aria-label="Notes-to-Exam home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20.5" stroke="currentColor" stroke-width="1.6"/><path d="M14 29V15l16 14V15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-word">Notes<span class="brand-arrow" aria-hidden="true">→</span><em>Exam</em></span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm" href="/">Back to home</a>
+        {% if form_type == "register" %}
+        <a class="btn btn-ink btn-sm" href="/auth?mode=login{{ next_qs }}">Sign in</a>
+        {% else %}
+        <a class="btn btn-ink btn-sm" href="/auth?mode=register{{ next_qs }}">Create account</a>
+        {% endif %}
+        <button class="icon-btn icon-btn-sm theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false">
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.3A8.7 8.7 0 0 1 9.7 3.4a8.7 8.7 0 1 0 10.9 10.9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="auth-shell">
+        <aside class="auth-aside" aria-label="About Notes-to-Exam accounts">
+          <div>
+            <span class="auth-brandline">Study atelier</span>
+            <h3>Your notes,<br><em>finally</em> private and exam-ready.</h3>
+            <p>Create one account to keep your uploaded PDFs, pasted notes, generated quizzes and exam results together — and visible only to you.</p>
+            <ul class="auth-points">
+              <li>Answers grounded in the exact page of your own sources</li>
+              <li>Auto-graded mock exams with weak-topic feedback</li>
+              <li>A private shelf that no other student can open</li>
+            </ul>
+          </div>
+          <p class="auth-note">Notes-to-Exam · study atelier</p>
+        </aside>
+
+        <section class="auth-form" aria-labelledby="authHeading">
+          <div class="auth-alert" id="authMessage" role="alert" aria-live="assertive"></div>
+
+          <div id="authMain">
+            {% if form_type == "register" %}
+            <p class="kicker">New student</p>
+            <h2 id="authHeading">Create your <em>account</em></h2>
+            <p class="auth-lead">Fill in your details below. It takes less than a minute.</p>
+            <form id="registerForm" novalidate>
+              <input type="hidden" name="next" value="{{ next_url }}">
+              <div class="form-group">
+                <label for="fullName">Full name</label>
+                <input type="text" id="fullName" name="full_name" autocomplete="name" placeholder="e.g. Ama Mensah" required minlength="2" maxlength="120">
+              </div>
+              <div class="form-group">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required maxlength="254">
+              </div>
+              <div class="form-group">
+                <label for="phone">Phone number <span class="form-hint">(optional)</span></label>
+                <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="+233 20 123 4567" maxlength="20">
+              </div>
+              <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8" maxlength="128">
+                <span class="form-hint">Use at least 8 characters. Never share your password with anyone.</span>
+              </div>
+              <div class="form-group">
+                <label for="confirmPassword">Confirm password</label>
+                <input type="password" id="confirmPassword" name="confirm_password" autocomplete="new-password" placeholder="Type your password again" required minlength="8" maxlength="128">
+              </div>
+              <button type="submit" class="btn btn-cobalt btn-block" id="registerSubmit">Create account</button>
+              <p class="form-footer">Already have an account? <a href="/auth?mode=login{{ next_qs }}">Sign in</a></p>
+            </form>
+            {% else %}
+            <p class="kicker">Welcome back</p>
+            <h2 id="authHeading">Sign in to your <em>studio</em></h2>
+            <p class="auth-lead">Enter the email and password you registered with.</p>
+            <form id="loginForm" novalidate>
+              <input type="hidden" name="next" value="{{ next_url }}">
+              <div class="form-group">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required maxlength="254">
+              </div>
+              <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Your password" required maxlength="128">
+              </div>
+              <div class="form-row">
+                <span class="form-hint">Keep your password private.</span>
+                <button type="button" class="link-btn" id="forgotPassword">Forgot password?</button>
+              </div>
+              <button type="submit" class="btn btn-cobalt btn-block" id="loginSubmit">Sign in</button>
+              <p class="form-hint form-resend-hint">Didn't get the confirmation email? <button type="button" class="link-btn" id="openResend">Resend it</button></p>
+              <p class="form-footer">New to Notes-to-Exam? <a href="/auth?mode=register{{ next_qs }}">Create an account</a></p>
+            </form>
+            {% endif %}
+          </div>
+
+          <div class="auth-alt-panel" id="recoveryPanel">
+            <p class="kicker">Password help</p>
+            <h2>Reset your <em>password</em></h2>
+            <p class="auth-lead">Enter your account email and we will send you a secure link to choose a new password.</p>
+            <form id="recoveryForm" novalidate>
+              <div class="form-group">
+                <label for="recoveryEmail">Email address</label>
+                <input type="email" id="recoveryEmail" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required maxlength="254">
+              </div>
+              <button type="submit" class="btn btn-cobalt btn-block" id="recoverySubmit">Send reset link</button>
+              <p class="form-footer"><button type="button" class="link-btn" id="backToLogin">Back to sign in</button></p>
+            </form>
+          </div>
+
+          <div class="auth-alt-panel" id="resetPanel">
+            <p class="kicker">Password recovery</p>
+            <h2>Choose a <em>new password</em></h2>
+            <p class="auth-lead">Pick a password you have not used before. It needs at least 8 characters.</p>
+            <form id="resetForm" novalidate>
+              <div class="form-group">
+                <label for="newPassword">New password</label>
+                <input type="password" id="newPassword" name="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8" maxlength="128">
+              </div>
+              <div class="form-group">
+                <label for="newConfirmPassword">Confirm new password</label>
+                <input type="password" id="newConfirmPassword" name="confirm_password" autocomplete="new-password" placeholder="Type your new password again" required minlength="8" maxlength="128">
+              </div>
+              <button type="submit" class="btn btn-cobalt btn-block" id="resetSubmit">Update password</button>
+              <p class="form-footer"><a href="/auth?mode=login">Back to sign in</a></p>
+            </form>
+          </div>
+
+          <div class="auth-alt-panel" id="resendPanel">
+            <p class="kicker">Email confirmation</p>
+            <h2>Resend the <em>confirmation link</em></h2>
+            <p class="auth-lead">If your account is still waiting for confirmation, we will send a fresh link to your email. The link brings you back to this site to confirm, then to the sign-in page.</p>
+            <form id="resendForm" novalidate>
+              <div class="form-group">
+                <label for="resendEmail">Email address</label>
+                <input type="email" id="resendEmail" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required maxlength="254">
+              </div>
+              <button type="submit" class="btn btn-cobalt btn-block" id="resendSubmit">Send confirmation email</button>
+              <p class="form-footer"><button type="button" class="link-btn" id="backToLoginFromResend">Back to sign in</button></p>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="studio-footer">
+      <p>Notes-to-Exam · your private study studio</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var formType = {{ form_type | tojson }};
+      var nextUrl = {{ (next_url or '') | tojson }};
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+      var msgEl = document.getElementById('authMessage');
+      function showMessage(text, kind) {
+        if (!msgEl) return;
+        msgEl.textContent = text || '';
+        msgEl.className = 'auth-alert' + (text ? ' is-visible is-' + (kind || 'info') : '');
+      }
+      function clearFieldErrors() {
+        document.querySelectorAll('#authForm input, .auth-form input').forEach(function (input) {
+          input.removeAttribute('aria-invalid');
+        });
+      }
+      function invalid(input, message) {
+        if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+        showMessage(message, 'error');
+      }
+      function setBusy(btn, busy, busyLabel) {
+        if (!btn) return;
+        if (busy) {
+          if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = busyLabel || 'Please wait…';
+        } else {
+          btn.disabled = false;
+          if (btn.dataset.label) btn.textContent = btn.dataset.label;
+        }
+      }
+      async function postJSON(url, body) {
+        var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+        if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+        var resp;
+        try {
+          resp = await fetch(url, { method: 'POST', headers: headers, credentials: 'same-origin', body: JSON.stringify(body || {}) });
+        } catch (e) {
+          return { ok: false, status: 0, data: { error: 'Could not reach the server. Check your connection and try again.' } };
+        }
+        var data = null;
+        try { data = await resp.json(); } catch (e) { data = null; }
+        if (!data) data = { error: resp.ok ? '' : 'The server returned an unexpected response. Please try again.' };
+        return { ok: resp.ok, status: resp.status, data: data };
+      }
+      function emailLooksValid(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+      }
+      function phoneLooksValid(value) {
+        if (!value) return true;
+        var digits = value.replace(/\D/g, '');
+        return /^\+?[\d\s().-]{7,20}$/.test(value) && digits.length >= 7 && digits.length <= 15;
+      }
+      function errorText(result, fallback) {
+        return (result && result.data && (result.data.error || result.data.message)) || fallback;
+      }
+
+      // ---- one-time notices after redirects / recovery links ----
+      var query = new URLSearchParams(window.location.search);
+      if (query.get('registered') === '1') showMessage('Account created! If you need to confirm your email, click the link in your inbox first — then sign in below.', 'success');
+      if (query.get('confirmed') === '1') showMessage('Email confirmed! Sign in below to open your studio.', 'success');
+      if (query.get('reset') === '1') showMessage('Your password has been updated. Sign in with your new password.', 'success');
+
+      // ---- recovery link landing: Supabase puts tokens in the URL hash ----
+      var hash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      var recoveryToken = hash.get('access_token');
+      var recoveryType = hash.get('type');
+      var recoveryError = hash.get('error_description') || query.get('error_description');
+      if (recoveryError) {
+        if (/expired|invalid/i.test(recoveryError)) {
+          showMessage('This link is invalid or has expired. Request a new password reset link from the sign-in page.', 'error');
+        } else {
+          showMessage(recoveryError, 'error');
+        }
+      }
+
+      var main = document.getElementById('authMain');
+      var recoveryPanel = document.getElementById('recoveryPanel');
+      var resetPanel = document.getElementById('resetPanel');
+      var resendPanel = document.getElementById('resendPanel');
+      function showPanel(which) {
+        [main, recoveryPanel, resetPanel, resendPanel].forEach(function (el) {
+          if (!el) return;
+          // The alternate panels start as display:none in CSS, so an explicit
+          // 'block' is required when showing them (clearing the inline style is not enough).
+          el.style.display = (el === which) ? 'block' : 'none';
+        });
+      }
+      if (recoveryToken && (!recoveryType || recoveryType === 'recovery')) {
+        showPanel(resetPanel);
+      } else if (query.get('resend') === '1' && resendPanel) {
+        showPanel(resendPanel);
+      } else if (recoveryError && /expired|invalid/i.test(recoveryError)) {
+        showPanel(main);
+      }
+
+      // ---- register ----
+      var registerForm = document.getElementById('registerForm');
+      if (registerForm) {
+        registerForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          showMessage(''); clearFieldErrors();
+          var nameEl = document.getElementById('fullName');
+          var emailEl = document.getElementById('email');
+          var phoneEl = document.getElementById('phone');
+          var passEl = document.getElementById('password');
+          var confirmEl = document.getElementById('confirmPassword');
+          var fullName = (nameEl.value || '').trim();
+          var email = (emailEl.value || '').trim().toLowerCase();
+          var phone = (phoneEl.value || '').trim();
+          var password = passEl.value || '';
+          var confirmPassword = confirmEl.value || '';
+
+          if (fullName.length < 2) return invalid(nameEl, 'Enter your full name (at least 2 characters).');
+          if (!emailLooksValid(email)) return invalid(emailEl, 'Enter a valid email address, like you@example.com.');
+          if (!phoneLooksValid(phone)) return invalid(phoneEl, 'Enter a valid phone number (7–15 digits). It is optional.');
+          if (password.length < 8) return invalid(passEl, 'Password must be at least 8 characters long.');
+          if (!confirmPassword) return invalid(confirmEl, 'Please confirm your password.');
+          if (password !== confirmPassword) return invalid(confirmEl, 'Passwords do not match.');
+
+          var btn = document.getElementById('registerSubmit');
+          setBusy(btn, true, 'Creating account…');
+          var result = await postJSON('/api/auth/register', {
+            full_name: fullName, email: email, phone: phone, password: password, confirm_password: confirmPassword
+          });
+          setBusy(btn, false);
+          if (!result.ok) {
+            showMessage(errorText(result, 'Registration failed. Please try again.'), 'error');
+            return;
+          }
+          var data = result.data || {};
+          showMessage(data.message || 'Account created! You can sign in now.', 'success');
+          var target = '/auth?mode=login&registered=1' + (nextUrl ? '&next=' + encodeURIComponent(nextUrl) : '');
+          window.setTimeout(function () { window.location.assign(target); }, 900);
+        });
+      }
+
+      // ---- login ----
+      var loginForm = document.getElementById('loginForm');
+      if (loginForm) {
+        loginForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          showMessage(''); clearFieldErrors();
+          var emailEl = document.getElementById('email');
+          var passEl = document.getElementById('password');
+          var email = (emailEl.value || '').trim().toLowerCase();
+          var password = passEl.value || '';
+          if (!emailLooksValid(email)) return invalid(emailEl, 'Enter a valid email address.');
+          if (!password) return invalid(passEl, 'Enter your password.');
+
+          var btn = document.getElementById('loginSubmit');
+          setBusy(btn, true, 'Signing in…');
+          var result = await postJSON('/api/auth/login', { email: email, password: password, next: nextUrl || undefined });
+          setBusy(btn, false);
+          if (!result.ok) {
+            showMessage(errorText(result, 'Login failed. Check your email and password.'), 'error');
+            return;
+          }
+          var data = result.data || {};
+          window.location.assign(data.redirect || nextUrl || '/dashboard');
+        });
+      }
+
+      // ---- forgot password ----
+      var forgotBtn = document.getElementById('forgotPassword');
+      if (forgotBtn) {
+        forgotBtn.addEventListener('click', function () {
+          showMessage('');
+          var currentEmail = (document.getElementById('email').value || '').trim();
+          var recEmail = document.getElementById('recoveryEmail');
+          if (currentEmail && !recEmail.value) recEmail.value = currentEmail;
+          showPanel(recoveryPanel);
+          recEmail.focus();
+        });
+      }
+      var backToLogin = document.getElementById('backToLogin');
+      if (backToLogin) {
+        backToLogin.addEventListener('click', function () { showMessage(''); showPanel(main); });
+      }
+      var recoveryForm = document.getElementById('recoveryForm');
+      if (recoveryForm) {
+        var recoveryBusy = false;
+        var recoveryCooldown = 0;
+        var recoveryCooldownTimer = null;
+        // Keep the button disabled for a short while after a request so impatient
+        // double-clicks cannot burn Supabase's small default email allowance.
+        var startRecoveryCooldown = function (btn, seconds) {
+          recoveryCooldown = seconds;
+          if (recoveryCooldownTimer) clearInterval(recoveryCooldownTimer);
+          if (!btn) return;
+          btn.disabled = true;
+          btn.textContent = 'Try again in ' + recoveryCooldown + 's';
+          recoveryCooldownTimer = setInterval(function () {
+            recoveryCooldown -= 1;
+            if (recoveryCooldown <= 0) {
+              clearInterval(recoveryCooldownTimer);
+              recoveryCooldownTimer = null;
+              recoveryCooldown = 0;
+              btn.disabled = false;
+              btn.textContent = btn.dataset.label || 'Send reset link';
+            } else {
+              btn.textContent = 'Try again in ' + recoveryCooldown + 's';
+            }
+          }, 1000);
+        };
+        recoveryForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          // Ignore repeated submits (double-clicks, Enter key) while a request is in flight
+          // or during the cooldown, and never send the reset email twice.
+          if (recoveryBusy) return;
+          if (recoveryCooldown > 0) {
+            showMessage('Please wait ' + recoveryCooldown + ' seconds before requesting another reset link.', 'info');
+            return;
+          }
+          showMessage('');
+          var recEmail = document.getElementById('recoveryEmail');
+          var email = (recEmail.value || '').trim().toLowerCase();
+          if (!emailLooksValid(email)) return invalid(recEmail, 'Enter a valid email address.');
+          var btn = document.getElementById('recoverySubmit');
+          recoveryBusy = true;
+          setBusy(btn, true, 'Sending…');
+          var result;
+          try {
+            result = await postJSON('/api/auth/recovery', { email: email });
+          } finally {
+            recoveryBusy = false;
+          }
+          if (!result.ok) {
+            setBusy(btn, false);
+            showMessage(errorText(result, 'Could not send the reset link. Please try again.'), 'error');
+            if (result.status === 429) startRecoveryCooldown(btn, 30);
+            return;
+          }
+          startRecoveryCooldown(btn, 30);
+          showMessage((result.data && result.data.message) || 'If an account exists for that email, a reset link is on its way.', 'success');
+        });
+      }
+
+      // ---- resend confirmation email ----
+      var openResend = document.getElementById('openResend');
+      if (openResend) {
+        openResend.addEventListener('click', function () {
+          showMessage('');
+          var loginEmail = (document.getElementById('email').value || '').trim();
+          var resendEmail = document.getElementById('resendEmail');
+          if (loginEmail && !resendEmail.value) resendEmail.value = loginEmail;
+          showPanel(resendPanel);
+          resendEmail.focus();
+        });
+      }
+      var backToLoginFromResend = document.getElementById('backToLoginFromResend');
+      if (backToLoginFromResend) {
+        backToLoginFromResend.addEventListener('click', function () { showMessage(''); showPanel(main); });
+      }
+      var resendForm = document.getElementById('resendForm');
+      if (resendForm) {
+        resendForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          showMessage('');
+          var resendEmail = document.getElementById('resendEmail');
+          var email = (resendEmail.value || '').trim().toLowerCase();
+          if (!emailLooksValid(email)) return invalid(resendEmail, 'Enter a valid email address.');
+          var btn = document.getElementById('resendSubmit');
+          setBusy(btn, true, 'Sending…');
+          var result = await postJSON('/api/auth/resend-confirmation', { email: email });
+          setBusy(btn, false);
+          if (!result.ok) {
+            showMessage(errorText(result, 'Could not send the confirmation email. Please try again.'), 'error');
+            return;
+          }
+          showMessage((result.data && result.data.message) || 'If an account with that email is waiting for confirmation, a new confirmation email is on its way.', 'success');
+        });
+      }
+
+      // ---- set a new password from the recovery link ----
+      var resetForm = document.getElementById('resetForm');
+      if (resetForm) {
+        resetForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          showMessage('');
+          var passEl = document.getElementById('newPassword');
+          var confirmEl = document.getElementById('newConfirmPassword');
+          var password = passEl.value || '';
+          var confirmPassword = confirmEl.value || '';
+          if (password.length < 8) return invalid(passEl, 'Password must be at least 8 characters long.');
+          if (password !== confirmPassword) return invalid(confirmEl, 'Passwords do not match.');
+          if (!recoveryToken) return showMessage('This reset link is incomplete or has expired. Request a new one from the sign-in page.', 'error');
+          var btn = document.getElementById('resetSubmit');
+          setBusy(btn, true, 'Updating password…');
+          var result = await postJSON('/api/auth/reset-password', {
+            access_token: recoveryToken, password: password, confirm_password: confirmPassword
+          });
+          setBusy(btn, false);
+          if (!result.ok) {
+            showMessage(errorText(result, 'Could not update your password. The link may have expired — request a new one.'), 'error');
+            return;
+          }
+          try { history.replaceState(null, '', '/auth?mode=login'); } catch (err) {}
+          window.location.assign('/auth?mode=login&reset=1');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

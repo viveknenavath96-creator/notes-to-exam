@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Notes-to-Exam — turn your course notes into mock exams</title>
+  <meta name="description" content="Upload lecture PDFs and notes, ask questions with exact page citations, sit auto-graded mock exams, and drill your weakest topics.">
+  <meta name="theme-color" content="#F3EEE2">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/instrument-serif-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/lens.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/practice.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/results.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}?v={{ version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}?v={{ version }}">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+    // First-time visitors always get Light Mode (the OS dark preference is ignored).
+    (function () {
+      try {
+        var t = localStorage.getItem('nte.theme');
+        if (t !== 'dark' && t !== 'light') t = 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}?v={{ version }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#studio">Skip to the studio</a>
+
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- ============================================================ HEADER -->
+  <header class="site-header" id="siteHeader">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Notes-to-Exam home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20.5" stroke="currentColor" stroke-width="1.6"/><path d="M14 29V15l16 14V15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand-word">Notes<span class="brand-arrow" aria-hidden="true">→</span><em>Exam</em></span>
+      </a>
+
+      <nav class="primary-nav" id="primaryNav" aria-label="Primary">
+        <a href="#studio" data-goto-tab="ask">Ask</a>
+        <a href="#studio" data-goto-tab="practice">Practice</a>
+        <a href="#studio" data-goto-tab="progress">Progress</a>
+        <a href="#studio" data-goto-tab="library">Library</a>
+        <a href="#how" class="nav-how">How it works</a>
+      </nav>
+
+      <div class="header-actions">
+        <!-- Auth buttons: shown/hidden by core.js on boot -->
+        <span class="chip chip-demo" id="demoChip" title="Demo pack" style="display:none">
+          <span class="pulse-dot" aria-hidden="true"></span> <span id="demoChipText">Demo pack</span>
+        </span>
+        <div class="auth-btns" id="authBtns" style="display:flex;align-items:center;gap:8px">
+          <!-- Auth controls: shown/hidden by main.js after checking /api/auth/me -->
+          <span class="chip" id="authUserChip" style="display:none" title="Signed in">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="authUserName">Student</span>
+          </span>
+          <a class="btn btn-ghost btn-sm" id="authLoginBtn" href="/auth?mode=login">Log in</a>
+          <a class="btn btn-ghost btn-sm" id="authDashboardBtn" href="/dashboard" style="display:none">Dashboard</a>
+          <a class="btn btn-ghost btn-sm" id="authAdminBtn" href="/admin" style="display:none">Admin</a>
+          <button class="icon-btn icon-btn-sm" id="authLogoutBtn" type="button" aria-label="Log out" title="Log out" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H4M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+          </button>
+        </div>
+        <button class="btn btn-ink btn-sm header-cta" type="button" data-goto-tab="practice">Start practising
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-ico"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </button>
+        <button class="icon-btn icon-btn-sm theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme" aria-pressed="false">
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 14.3A8.7 8.7 0 0 1 9.7 3.4a8.7 8.7 0 1 0 10.9 10.9Z"/></svg>
+        </button>
+        <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primaryNav">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============================================================ HERO -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <canvas id="heroCanvas" class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="kicker reveal"><span class="kicker-line" aria-hidden="true"></span> Study atelier · <span id="heroCourse">Your sources</span></p>
+          <h1 class="hero-title reveal" id="heroTitle">
+            Your notes,<br>
+            <span class="accent-wrap"><em>finally</em><svg class="swash" viewBox="0 0 320 26" preserveAspectRatio="none" aria-hidden="true"><path d="M4 17C58 6 122 4 188 9c44 3 86 8 128 4" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/></svg></span>
+            exam-ready.
+          </h1>
+          <p class="hero-sub reveal">Drop in your lecture PDFs and notes. Ask anything and get answers grounded in the exact page, sit auto-graded mock exams, then drill only the topics you keep getting wrong.</p>
+          <div class="hero-cta reveal">
+            <button class="btn btn-cobalt btn-lg" type="button" data-goto-tab="ask">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-ico"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.2-.6L3 21l1.7-5.1a8 8 0 0 1-.7-3.4A8.4 8.4 0 0 1 12.5 4 8.4 8.4 0 0 1 21 11.5Z"/></svg>
+              Ask your notes
+            </button>
+            <button class="btn btn-paper btn-lg" type="button" data-goto-tab="practice">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-ico"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 16h4.5"/></svg>
+              Generate a mock exam
+            </button>
+          </div>
+          <dl class="hero-stats reveal" id="heroStats" aria-label="Library at a glance">
+            <div><dt>Pages indexed</dt><dd data-stat="pages">—</dd></div>
+            <div><dt>Topics mapped</dt><dd data-stat="topics">—</dd></div>
+            <div><dt>Passages searched</dt><dd data-stat="passages">—</dd></div>
+            <div><dt>Citation accuracy</dt><dd>Page-exact</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-stage reveal" id="heroCollage" aria-hidden="true">
+          <div class="stage-glow"></div>
+
+          <!-- Layer 1: real lecture page preview -->
+          <figure class="collage-page" id="heroPageCard">
+            <div class="collage-page-top">
+              <span class="mono-tag">YOUR SOURCE · PDF</span>
+              <span class="mono-tag">PREVIEW</span>
+            </div>
+            <div class="collage-page-img" id="heroPageImg">
+              <div class="page-skeleton">
+                <span></span><span></span><span class="w70"></span><span class="w88"></span><span class="w54"></span>
+              </div>
+            </div>
+            <figcaption class="collage-cite"><span class="cite-pin"></span> Add a PDF and your own pages show up here.</figcaption>
+          </figure>
+
+          <!-- Layer 2: flashcard -->
+          <div class="collage-card flash-card">
+            <span class="mono-tag">PRACTICE · MCQ</span>
+            <p class="flash-q">Which term completes the statement?</p>
+            <p class="flash-sent">“A ______ points to the exact page an answer was quoted from, so you can verify it.”</p>
+            <div class="flash-opts">
+              <span>Guess</span>
+              <span class="is-correct">Citation <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <span>Summary</span>
+            </div>
+          </div>
+
+          <!-- Layer 3: score card -->
+          <div class="collage-card score-card">
+            <div class="score-ring" style="--pct: 84">
+              <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="33" class="ring-bg"/><circle cx="40" cy="40" r="33" class="ring-fg"/></svg>
+              <span><strong>84</strong><small>%</small></span>
+            </div>
+            <div class="score-meta">
+              <span class="mono-tag">EXAMPLE · RESULT</span>
+              <p class="score-headline">Solid grip.</p>
+              <ul class="score-mini">
+                <li><i class="dot dot-weak"></i>Recall <b>54%</b></li>
+                <li><i class="dot dot-dev"></i>Application <b>78%</b></li>
+                <li><i class="dot dot-strong"></i>Synthesis <b>96%</b></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Layer 4: stickers -->
+          <div class="sticker sticker-lime"><span>Exact page<br>citations</span></div>
+          <div class="sticker-burst" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><path d="M60 4l9.2 22.4L88 9.6l-2.9 24.6L107.4 26 92 45.2l24.6 6.2-22 11.8 17 18-23.4-5.3 3.6 24.8L69 80.9 60 104 51 80.9 28.2 100.5l3.6-24.8L8.4 81l17-18-22-11.8L28 45.2 12.6 26l21.7 8.2L31.4 9.6l18.8 16.8L60 4Z" fill="currentColor"/></svg>
+            <span>local<br>&amp; private</span>
+          </div>
+          <div class="sticker sticker-pill"><span class="mono"><b>0</b> topics · <b>0</b> pages · <b>0</b> passages</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Exact page citations</span><i>✦</i><span>Grounded answers, never guesses</span><i>✦</i><span>Auto-graded mock exams</span><i>✦</i><span>Weak-topic radar</span><i>✦</i><span>Focus quizzes on what you missed</span><i>✦</i><span>BM25 + TF-IDF + LSA embeddings</span><i>✦</i>
+        <span>Exact page citations</span><i>✦</i><span>Grounded answers, never guesses</span><i>✦</i><span>Auto-graded mock exams</span><i>✦</i><span>Weak-topic radar</span><i>✦</i><span>Focus quizzes on what you missed</span><i>✦</i><span>BM25 + TF-IDF + LSA embeddings</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- ============================================================ STUDIO -->
+    <section class="studio" id="studio" aria-labelledby="studioTitle">
+      <div class="shell">
+        <div class="studio-head">
+          <div>
+            <p class="kicker"><span class="kicker-line" aria-hidden="true"></span> The studio</p>
+            <h2 class="section-title" id="studioTitle">One desk for <em>asking, practising</em> and improving.</h2>
+          </div>
+          <div class="studio-status" id="studioStatus" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span><span id="studioStatusText">Warming up the index…</span>
+          </div>
+        </div>
+
+        <div class="tabbar-wrap">
+          <div class="tabbar" role="tablist" aria-label="Study studio">
+            <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+            <button class="tab is-active" id="tab-ask" role="tab" aria-selected="true" aria-controls="panel-ask" data-tab="ask" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.2-.6L3 21l1.7-5.1a8 8 0 0 1-.7-3.4A8.4 8.4 0 0 1 12.5 4 8.4 8.4 0 0 1 21 11.5Z"/></svg>
+              <span>Ask</span><small>cited answers</small>
+            </button>
+            <button class="tab" id="tab-practice" role="tab" aria-selected="false" aria-controls="panel-practice" data-tab="practice" type="button" tabindex="-1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 16h4.5"/></svg>
+              <span>Practice</span><small>exams &amp; drills</small>
+            </button>
+            <button class="tab" id="tab-progress" role="tab" aria-selected="false" aria-controls="panel-progress" data-tab="progress" type="button" tabindex="-1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L19 8"/></svg>
+              <span>Progress</span><small>weak-topic radar</small>
+            </button>
+            <button class="tab" id="tab-library" role="tab" aria-selected="false" aria-controls="panel-library" data-tab="library" type="button" tabindex="-1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h4v16H6a1.5 1.5 0 0 1-1.5-1.5zM10 4h4v16h-4zM14 4.6l3.5-.9a1.5 1.5 0 0 1 1.8 1.1l2 12.1a1.5 1.5 0 0 1-1.2 1.7l-2.9.7"/></svg>
+              <span>Library</span><small>sources &amp; uploads</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- ---------------------------------------------------- ASK -->
+        <div class="panel is-active" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" data-panel="ask">
+          <div class="ask-layout">
+            <section class="chat-card" aria-label="Ask your notes">
+              <header class="chat-head">
+                <div class="chat-who">
+                  <span class="avatar" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="currentColor"/><path d="M10.5 21V11l11 10V11" stroke="var(--paper)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                  <div>
+                    <p class="chat-name">Study assistant</p>
+                    <p class="chat-sub"><span id="chatScopeLabel">My sources</span> · answers quote your notes with page receipts</p>
+                  </div>
+                </div>
+                <div class="chat-tools">
+                  <details class="source-filter" id="sourceFilter">
+                    <summary>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                      <span>Sources</span><span class="filter-count" id="sourceFilterCount">All</span>
+                    </summary>
+                    <div class="source-filter-menu" id="sourceFilterMenu" role="group" aria-label="Limit answers to sources"></div>
+                  </details>
+                  <button class="icon-btn icon-btn-sm" id="clearChatBtn" type="button" title="Start a new conversation" aria-label="Clear conversation">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M7 7l1 12.5h8L17 7M10 11v5M14 11v5"/></svg>
+                  </button>
+                </div>
+              </header>
+
+              <div class="chat-scroll" id="chatScroll" tabindex="0" aria-label="Conversation">
+                <div class="chat-thread" id="chatThread" aria-live="polite"></div>
+              </div>
+
+              <div class="chat-suggest" id="askSuggestions" aria-label="Suggested questions"></div>
+
+              <form class="composer" id="chatForm" autocomplete="off">
+                <label class="sr-only" for="chatInput">Ask a question about your notes</label>
+                <textarea id="chatInput" name="question" rows="1" maxlength="600" placeholder="Ask anything from your uploaded sources — answers quote the exact page" enterkeyhint="send"></textarea>
+                <button class="send-btn" id="sendBtn" type="submit" aria-label="Send question">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h14M12.5 6l6 6-6 6"/></svg>
+                </button>
+                <p class="composer-hint"><kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line · answers stay grounded in your sources</p>
+              </form>
+            </section>
+
+            <aside class="ask-side" aria-label="How answers work">
+              <div class="side-card retrieval-card">
+                <div class="side-card-head">
+                  <span class="mono-tag">ENGINE ROOM</span>
+                  <span class="live-pill"><i></i> local</span>
+                </div>
+                <h3 class="side-title">Every answer has <em>receipts.</em></h3>
+                <p class="side-copy">Your question is matched against every passage with four complementary signals, then reranked for diversity before a single sentence is chosen.</p>
+                <ul class="signal-list" id="signalList">
+                  <li><span class="signal-name">BM25 <small>keyword</small></span><span class="signal-bar"><i style="--w: 86%"></i></span></li>
+                  <li><span class="signal-name">TF-IDF <small>word n-grams</small></span><span class="signal-bar"><i style="--w: 74%"></i></span></li>
+                  <li><span class="signal-name">Char n-grams <small>typo-proof</small></span><span class="signal-bar"><i style="--w: 58%"></i></span></li>
+                  <li><span class="signal-name">LSA embeddings <small>local vectors</small></span><span class="signal-bar"><i style="--w: 66%"></i></span></li>
+                  <li><span class="signal-name">MMR rerank <small>diverse evidence</small></span><span class="signal-bar"><i style="--w: 48%"></i></span></li>
+                </ul>
+                <div class="signal-foot"><span id="signalFoot">Waiting for your first source</span><span class="mono-tag">no API keys</span></div>
+              </div>
+
+              <div class="side-card try-card">
+                <span class="mono-tag">TRY ASKING</span>
+                <ul class="try-list" id="tryList"></ul>
+              </div>
+
+              <div class="side-card honesty-card">
+                <div class="honesty-mark" aria-hidden="true">“</div>
+                <p><strong>It refuses to bluff.</strong> If the answer isn’t in your notes, you’ll get an honest “not in your sources” with suggestions — never a made-up paragraph.</p>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- ---------------------------------------------------- PRACTICE -->
+        <div class="panel" id="panel-practice" role="tabpanel" aria-labelledby="tab-practice" data-panel="practice" hidden>
+          <div id="practiceRoot"></div>
+        </div>
+
+        <!-- ---------------------------------------------------- PROGRESS -->
+        <div class="panel" id="panel-progress" role="tabpanel" aria-labelledby="tab-progress" data-panel="progress" hidden>
+          <div id="progressRoot"></div>
+        </div>
+
+        <!-- ---------------------------------------------------- LIBRARY -->
+        <div class="panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" data-panel="library" hidden>
+          <div id="libraryRoot"></div>
+          <input type="file" id="fileInput" accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain,text/markdown" multiple hidden>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ HOW IT WORKS -->
+    <section class="how" id="how" aria-labelledby="howTitle">
+      <div class="shell">
+        <div class="how-head">
+          <p class="kicker"><span class="kicker-line" aria-hidden="true"></span> How it works</p>
+          <h2 class="section-title" id="howTitle">From scattered notes to <em>confident recall</em> in four moves.</h2>
+        </div>
+        <ol class="how-grid">
+          <li class="how-step">
+            <span class="step-num">01</span>
+            <div class="step-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6h16l8 8v28H12z"/><path d="M28 6v8h8M18 24h12M18 30h12M18 36h7"/></svg></div>
+            <h3>Drop in your sources</h3>
+            <p>Lecture PDFs, markdown or plain-text notes. Pages are parsed into clean passages that never cross a page boundary — that’s what keeps citations exact.</p>
+            <span class="step-tag">PDF · MD · TXT · paste</span>
+          </li>
+          <li class="how-step">
+            <span class="step-num">02</span>
+            <div class="step-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 10h32v22H22l-8 7v-7H8z"/><path d="M16 19h16M16 25h10"/></svg></div>
+            <h3>Ask &amp; open the receipt</h3>
+            <p>Answers are assembled from sentences in your notes. Every claim carries a numbered citation that opens the source page with the passage highlighted.</p>
+            <span class="step-tag">exact page + highlight</span>
+          </li>
+          <li class="how-step">
+            <span class="step-num">03</span>
+            <div class="step-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="7" width="30" height="34" rx="3"/><path d="M16 16h16M16 23h10M16 30l4 4 8-9"/></svg></div>
+            <h3>Sit a mock exam</h3>
+            <p>Mix multiple-choice, true/false traps and short-answer questions. Get a score, a letter grade, and rubric feedback on every short answer.</p>
+            <span class="step-tag">auto-graded · instant feedback</span>
+          </li>
+          <li class="how-step">
+            <span class="step-num">04</span>
+            <div class="step-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="1.6" fill="currentColor"/><path d="M24 3v6M24 39v6M3 24h6M39 24h6"/></svg></div>
+            <h3>Drill your weak spots</h3>
+            <p>Mastery is tracked per topic. One click builds a focused practice set from the topics where you lost points — then retake to watch them move.</p>
+            <span class="step-tag">focus quiz · retake loop</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================ FOOTER -->
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Notes-to-Exam home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="20.5" stroke="currentColor" stroke-width="1.6"/><path d="M14 29V15l16 14V15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-word">Notes<span class="brand-arrow" aria-hidden="true">→</span><em>Exam</em></span>
+        </a>
+        <p>A study atelier for turning course material into retrieval practice. Built with Python, Flask and scikit-learn; indexing, answering and grading run on this server, while accounts and your private shelf are protected by Supabase Auth, PostgreSQL and Storage. No telemetry.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Studio</h4>
+        <a href="#studio" data-goto-tab="ask">Ask your notes</a>
+        <a href="#studio" data-goto-tab="practice">Practice &amp; mock exams</a>
+        <a href="#studio" data-goto-tab="progress">Weak-topic progress</a>
+        <a href="#studio" data-goto-tab="library">Source library</a>
+      </div>
+      <div class="footer-col">
+        <h4>Under the hood</h4>
+        <span>Hybrid retrieval: BM25 + TF-IDF + LSA</span>
+        <span>Chain-of-evidence citations</span>
+        <span>Rubric short-answer grading</span>
+        <span>Attempts saved to your account</span>
+      </div>
+      <div class="footer-col footer-meta">
+        <h4>Honest print</h4>
+        <p class="footer-quote">“The exam doesn’t test what you recognise. It tests what you can retrieve.”</p>
+        <span class="mono-tag" id="footerVersion">v{{ version }}</span>
+      </div>
+    </div>
+    <div class="shell footer-base">
+      <span>© <span id="footerYear">2026</span> Notes-to-Exam</span>
+      <span>Your sources stay private to your account.</span>
+      <a href="#top" class="back-top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- ============================================================ SOURCE LENS -->
+  <div class="lens-backdrop" id="lensBackdrop" hidden></div>
+  <aside class="lens" id="lens" role="dialog" aria-modal="true" aria-labelledby="lensTitle" hidden>
+    <div class="lens-panel" id="lensPanel"></div>
+  </aside>
+
+  <!-- ============================================================ TOASTS -->
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div class="sr-only" id="live" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/core.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='js/lens.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='js/ask.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='js/practice.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='js/exam.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='js/progress.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='js/library.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}?v={{ version }}"></script>
+</body>
+</html>

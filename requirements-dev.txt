@@ -1,0 +1,4 @@
+# Optional tooling: browser end-to-end checks and rebuilding the bundled demo pack
+-r requirements.txt
+playwright>=1.45
+Pillow>=10.0
